@@ -5,6 +5,10 @@
         <defaultMask>****</defaultMask>
         <path>email</path>
         <path>phone</path>
+        <!-- a filter names whoever is looked for, by email address or phone number: never logged, in the line each request is answered with -->
+        <path>query/q</path>
+        <!-- nor is an email address in a message, such as that of a filter refused -->
+        <value>[^@\s"'&lt;&gt;()\[\]=:,;]+@[^@\s"'&lt;&gt;()\[\]=:,;]+\.[A-Za-z]{2,}</value>
       </decorator>
     </encoder>
   </appender>

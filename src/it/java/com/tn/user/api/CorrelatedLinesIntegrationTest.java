@@ -12,6 +12,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
@@ -83,6 +84,29 @@ class CorrelatedLinesIntegrationTest extends AbstractPostgresIntegrationTest
     assertEquals(1, set.size(), set.toString());
     assertEquals("Set avatar media", set.getFirst().path("message").asString(), set.toString());
     assertCorrelated(set.getFirst(), id, sessionId);
+  }
+
+  @Test
+  void shouldNotLogWhoAFilterLooksFor() throws Exception
+  {
+    String email = UUID.randomUUID() + "@testing.com";
+
+    ResponseEntity<String> response = rest.getForEntity("/v1/users?q={q}", String.class, "email = " + email);
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+
+    List<JsonNode> requests = jsonLines.requests(1);
+    assertEquals(1, requests.size(), requests.toString());
+    assertEquals("****", requests.getFirst().path("query").path("q").asString(), requests.toString());
+    assertFalse(requests.toString().contains(email), requests.toString());
+  }
+
+  @Test
+  void shouldNotLogAnEmailAddressInAMessage()
+  {
+    LoggerFactory.getLogger(getClass()).warn("Refused: email ~ someone@testing.com");
+
+    List<JsonNode> lines = jsonLines.from(getClass().getName());
+    assertEquals("Refused: email ~ ****", lines.getFirst().path("message").asString(), lines.toString());
   }
 
   private void assertCorrelated(JsonNode line, long userId, String sessionId)
